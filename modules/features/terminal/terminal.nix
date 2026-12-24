@@ -30,6 +30,7 @@
         ani-cli
         chafa # Terminal Image Viewer
         wl-clipboard # Enable Vim Clipboard functionality
+        fastfetch
       ];
 
       programs.zsh.enable = true;

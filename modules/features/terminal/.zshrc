@@ -124,6 +124,7 @@ alias -g HELP='--help | bat -pl help'
 # === Set Default Flags/Options ===
 alias ls='ls -vF --color=auto --group-directories-first --hyperlink=auto'
 alias lsa='ls -A'
+alias fastfetch='fastfetch --logo small --disable-linewrap --config examples/26'
 alias grep='grep -C1 -i --color=auto --group-separator="*===========================/ ₍˄·͈༝·͈˄₎◞ /===========================*"'
 alias bat='bat --theme="ansi"'
 alias info="info --vi-keys -v link-style=blue,underline -v active-link-style=cyan,underline,bold -v match-style=bgyellow,black"
