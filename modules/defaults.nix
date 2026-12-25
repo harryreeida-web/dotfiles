@@ -27,6 +27,7 @@
       den.aspects.noctalia
       den.aspects.editor
       den.aspects.gaming
+      den.aspects.speedrunning
     ];
 
     hjem.clobberFiles = true;
@@ -56,7 +57,9 @@
         config = {
           time.timeZone = "Australia/Melbourne";
 
-          xdg.portal.enable = true;
+          xdg.portal = {
+            enable = true;
+          };
           environment.pathsToLink = [
             "/share/xdg-desktop-portal"
             "/share/applications"

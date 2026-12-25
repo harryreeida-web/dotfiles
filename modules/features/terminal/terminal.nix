@@ -19,7 +19,7 @@
         bfg-repo-cleaner
         gh
 
-        devenv
+        # devenv
         antidote
 
         # CLI Utilities
