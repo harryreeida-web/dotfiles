@@ -95,8 +95,10 @@
             jq
             unzip
             file
+            bftpd
 
             # Random applications
+            fastfetch
             mpv # Video player
             qview # Image viewer
             krita # Image editor
