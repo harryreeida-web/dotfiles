@@ -27,6 +27,7 @@
       den.aspects.noctalia
       den.aspects.editor
       den.aspects.gaming
+      den.aspects.speedrunning
     ];
 
     hjem.clobberFiles = true;
@@ -56,7 +57,9 @@
         config = {
           time.timeZone = "Australia/Melbourne";
 
-          xdg.portal.enable = true;
+          xdg.portal = {
+            enable = true;
+          };
           environment.pathsToLink = [
             "/share/xdg-desktop-portal"
             "/share/applications"
@@ -81,7 +84,7 @@
 
           nixpkgs.config.allowUnfree = true;
 
-          fonts.packages = with pkgs; [ jetbrains-mono ];
+          fonts.packages = with pkgs; [ nerd-fonts.jetbrains-mono ];
           environment.systemPackages = with pkgs; [
             cachix
             inputs.hjem.packages.${pkgs.stdenv.hostPlatform.system}.hjem
@@ -90,8 +93,12 @@
 
             brightnessctl
             jq
+            unzip
+            file
+            bftpd
 
             # Random applications
+            fastfetch
             mpv # Video player
             qview # Image viewer
             krita # Image editor

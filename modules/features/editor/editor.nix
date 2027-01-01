@@ -8,7 +8,6 @@
         zed-editor
         # godot_4
 
-        nixd
         nil
         nixfmt
         lua-language-server

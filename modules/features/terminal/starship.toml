@@ -1,4 +1,3 @@
-palette = "noctalia"
 scan_timeout = 100
 
 # >>> NOCTALIA STARSHIP PALETTE >>>
@@ -43,4 +42,3 @@ surface0  = "#212337"
 base      = "#212337"
 mantle    = "#212337"
 crust     = "#212337"
-# <<< NOCTALIA STARSHIP PALETTE <<<

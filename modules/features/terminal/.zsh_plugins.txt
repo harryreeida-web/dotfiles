@@ -1,7 +1,6 @@
-zdharma-continuum/fast-syntax-highlighting
+zsh-users/zsh-completions
 junegunn/fzf path:shell/completion.zsh
 junegunn/fzf path:shell/key-bindings.zsh
 Aloxaf/fzf-tab
-zsh-users/zsh-history-substring-search
+zdharma-continuum/fast-syntax-highlighting
 zsh-users/zsh-autosuggestions
-zsh-users/zsh-completions

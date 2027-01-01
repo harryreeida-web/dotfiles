@@ -36,11 +36,13 @@ set wildmenu
 set lazyredraw
 set ruler
 set hidden
+set belloff=all
 set noerrorbells
 set novisualbell
 set t_vb=
 set tm=1000
 set list
+set fillchars=vert:│,fold:▼,foldopen:▼,foldclose:►,eob:\ ,lastline:@
 set listchars=tab:▸\ ,trail:-,nbsp:␣
 set ww=b,s,<,>,[,] "sets what characters can wrap text from first/last char of line to last/first of the previous/next.
 set foldcolumn=1
@@ -49,12 +51,17 @@ set noequalalways
 set switchbuf=useopen,usetab,newtab
 set helpheight=30
 
+set notermguicolors
+colorscheme default
+
 " === Set cursor shape based on mode ===
 let &t_SI .= "\<Esc>[6 q" " Insert mode: steady vertical bar
 let &t_SR .= "\<Esc>[4 q" " Replace mode: steady underline
 let &t_EI .= "\<Esc>[2 q" " Normal mode: steady block
+
 augroup CmdlineCursorFix
   autocmd!
+  autocmd VimEnter * call echoraw(&t_EI)
   autocmd CmdlineEnter * call echoraw(&t_SI)
   autocmd CmdlineLeave * call echoraw(&t_EI)
   autocmd CmdWinEnter * call echoraw(&t_EI)
@@ -80,80 +87,108 @@ set smartcase
 " === Setting Newtrw Options ===
 let g:netrw_banner = 0          " Hide top banner
 let g:netrw_liststyle = 3       " Use tree view
-let g:netrw_browse_split = 4    " Open files in previous window
-let g:netrw_winsize = 15        " Set width to 15%
+let g:netrw_browse_split = 3    " Open files in new tab
+let g:netrw_winsize = 18        " Set width to 20%
+let g:netrw_dirhistmax = 0
 
 " === Custom Styling ===
-augroup netrw-styling
-  autocmd!
-  autocmd FileType netrw setlocal statusline=\ "intentional trailing space
-  autocmd FileType netrw if &encoding == 'utf-8' | call s:NetrwTreeBarStyle() | endif
-  autocmd VimEnter,ColorScheme * call s:PaneSplitStyle()
-augroup END
+function! s:NetrwStyle() abort
+  setlocal cursorlineopt=screenline
+  setlocal statusline=%#StModeMld#%=[\ NETRW\ ]%=
 
-function! s:NetrwTreeBarStyle() abort
   setlocal conceallevel=2
   setlocal concealcursor=nvic
   syntax match netrwTreeBar /|/ containedin=ALL conceal cchar=│
-  hi! Conceal cterm=NONE gui=NONE ctermbg=NONE guibg=NONE ctermfg=8 guifg=NONE
+  hi! Conceal ctermfg=5 ctermbg=NONE
+  if &t_Co >= 16 | hi! Conceal ctermfg=8 ctermbg=NONE | endif
 endfunction
 
-function! s:PaneSplitStyle() abort
-  if &encoding == 'utf-8'
-    set fillchars=vert:│,fold:▼,foldopen:▼,foldclose:►,eob:\ ,lastline:@
-    hi! VertSplit cterm=NONE gui=NONE ctermbg=NONE guibg=NONE ctermfg=15 guifg=white
-  else
-    set fillchars=vert:\ ,fold:▼,foldopen:▼,foldclose:►,eob:\ ,lastline:@
-    hi! VertSplit cterm=NONE gui=NONE ctermbg=15 guibg=white ctermfg=15 guifg=white
-  endif
-endfunction
+augroup NetrwCursorChange
+  autocmd!
+  autocmd FileType netrw call s:NetrwStyle()
 
-call s:PaneSplitStyle()
+  autocmd FileType netrw silent !echo -ne '\033[6 q\033]12;black\007'
+  autocmd BufEnter * if &filetype == 'netrw' | silent !echo -ne '\033[6 q\033]12;black\007'
+  autocmd BufLeave * if &filetype == 'netrw' | silent !echo -ne '\033[2 q\033]12;112\007'
+  autocmd VimLeave * silent !echo -ne '\033[2 q\033]12;112\007'
+augroup END
 
 " =============================================================
-" STATUS-LINE
+" STATUSLINE
 " =============================================================
 
 set laststatus=2
 set noshowmode
 
-function! StatuslineColors()
-  hi StModeNormal   ctermfg=15  ctermbg=4   cterm=bold  " White on Blue
-  hi StModeInsert   ctermfg=15  ctermbg=2   cterm=bold  " White on Green
-  hi StModeVisual   ctermfg=15  ctermbg=5   cterm=bold  " White on Magenta
-  hi StModeReplace  ctermfg=15  ctermbg=1   cterm=bold  " White on Red
-  hi StModeCmd      ctermfg=15  ctermbg=3   cterm=bold  " White on Yellow
-  hi StFileDetails  ctermfg=15  ctermbg=8   cterm=none  " White on Dark Grey
-  hi StLineCol      ctermfg=0   ctermbg=7   cterm=none  " Black on Dim White
+function! Statusline()
+
+  if $__ASCIILIMIT == 1 " limit character set to extended ascii (code page 347)
+    let l:sep1='▒' | let l:sep2='▒' | let l:sep3=' │ '
+  else
+    let l:sep1='' | let l:sep2='' | let l:sep3='  '
+  endif
+
+  if &t_Co <= 8 " set colors depending on console's display capability
+    let l:bg1='0'   | let l:bg2='0'   | let l:deets='6'
+  elseif &t_Co <= 16
+    let l:bg1='8'   | let l:bg2='8'   | let l:deets='14'
+  else
+    let l:bg1='61' | let l:bg2='8' | let l:deets='14'
+  endif
+
+  let l:mode = mode()  | let l:curmode='UNKNOWN' | let l:colorA='4' | let l:colorB='15' " initialize variables
+  if l:mode==#'n'      | let l:curmode='NORMAL'  | let l:colorA='4' | let l:colorB='12' | endif
+  if l:mode==#'i'      | let l:curmode='INSERT'  | let l:colorA='2' | let l:colorB='10' | endif
+  if l:mode==#'R'      | let l:curmode='REPLACE' | let l:colorA='1' | let l:colorB='9'  | endif
+  if l:mode==#'v'      | let l:curmode='VISUAL'  | let l:colorA='5' | let l:colorB='13' | endif
+  if l:mode==#'V'      | let l:curmode='V-LINE'  | let l:colorA='5' | let l:colorB='13' | endif
+  if l:mode==#"\<C-v>" | let l:curmode='V-BLOCK' | let l:colorA='5' | let l:colorB='13' | endif
+  if l:mode==#'c'      | let l:curmode='COMMAND' | let l:colorA='3' | let l:colorB='11' | endif
+
+  execute "hi StMode    ctermbg=" . l:colorA . " ctermfg=15              cterm=bold"
+  execute "hi StModeMld ctermbg=" . l:colorA . " ctermfg=" . l:colorB . "cterm=bold"
+  execute "hi StModeAlt ctermfg=" . l:colorA . " ctermbg=" . l:bg1
+  execute "hi StFile    ctermfg=15               ctermbg=" . l:bg2
+  execute "hi StFileAlt ctermfg=" . l:deets . "  ctermbg=" . l:bg2
+  execute "hi StSepA    ctermfg=" . l:colorA . " ctermbg=" . l:bg2
+  execute "hi StSepB    ctermfg=" . l:colorA . " ctermbg=" . l:bg1
+  execute "hi StSepC    ctermfg=" . l:bg1 . "    ctermbg=" . l:bg2
+  if &t_Co <= 16 | hi! StModeAlt ctermfg=15 | endif
+
+  let l:stl = ''
+  let l:stl ..= '%#StMode# ' . l:curmode . ' '        " Mode Indicator
+  let l:stl ..= '%#StSepA#' . l:sep1 . '%#StFileAlt# '
+  let l:stl ..= '%n'                                  " Buffer Number
+  let l:stl ..= '%#StFile#' . l:sep3
+  let l:stl ..= '%<%f %m%r%w %='                      " File Name, Read/Wtrite/Mod/Preview flags
+  let l:stl ..= '%#StSepC#' . l:sep2 . '%#StModeAlt# '
+  let l:stl ..= '%Y [%{&fenc!=""?&fenc:&enc}] '       " File Type, Charater Encoding
+  let l:stl ..= '%#StSepB#' . l:sep2 . '%#StMode# '
+  let l:stl ..= '%p%% %l:%c '                         " File Percent, Line:Column
+
+  return l:stl
 endfunction
 
-call StatuslineColors()
-autocmd ColorScheme * call StatuslineColors()
+call Statusline()
+autocmd ColorScheme * call Statusline()
 
-function! UpdateMode()
-  let l:mode = mode()
-  if l:mode==#'n'  | execute 'hi! link StCurrentMode StModeNormal'  | return '  NORMAL '  | endif
-  if l:mode==#'i'  | execute 'hi! link StCurrentMode StModeInsert'  | return '  INSERT '  | endif
-  if l:mode==#'R'  | execute 'hi! link StCurrentMode StModeReplace' | return '  REPLACE ' | endif
-  if l:mode==#'v'  | execute 'hi! link StCurrentMode StModeVisual'  | return '  VISUAL '  | endif
-  if l:mode==#'V'  | execute 'hi! link StCurrentMode StModeVisual'  | return '  V-LINE '  | endif
-  if l:mode==#"\<C-v>" | execute 'hi! link StCurrentMode StModeVisual' | return '  V-BLOCK ' | endif
-  if l:mode==#'c'  | execute 'hi! link StCurrentMode StModeCmd'     | return '  COMMAND ' | endif
-  return ' ' . l:mode . ' '
+set statusline=%!Statusline()
+
+" =============================================================
+" TABLINE & TABPANEL
+" =============================================================
+
+set showtabline=2
+
+function TablineColors()
+  hi! TabLineFill  ctermfg=6  ctermbg=8   cterm=none
+  hi! TabLine      ctermfg=6  ctermbg=8   cterm=none
+  hi! TabLineSel   ctermfg=7  ctermbg=0   cterm=bold
+  hi! TabLineClose ctermfg=1  ctermbg=8   cterm=bold
 endfunction
 
-"statusline components
-set statusline=
-set statusline+=%#StCurrentMode#%{UpdateMode()}   " Dynamic Mode indicator block
-set statusline+=%#StFileDetails#\ [%n]\           " Buffer number (e.g.)
-set statusline+=%<%f\                             " Path to file (truncated if too long)
-set statusline+=%m%r%w\                           " Flags: [+] Modified, [RO] Read-only, [PRV] Preview
-set statusline+=%=                                " Push remaining elements to the right side
-set statusline+=%Y\                               " File type (e.g. PYTHON, VIM, etc.)
-set statusline+=[%{&ff}]\                         " File format (unix, dos, mac)
-set statusline+=[%{&fenc!=''?&fenc:&enc}]\        " File encoding (utf-8, latin1, etc.)
-set statusline+=%#StLineCol#\ %p%%\               " Percentage of way through file
-set statusline+=\ \ %l/%L\ :%c\ "intentional trailing space
+call TablineColors()
+autocmd ColorScheme * call TablineColors()
 
 " =============================================================
 " FUNCTIONS
@@ -172,7 +207,7 @@ function! SyntaxDebug()
 endfunction
 
 " =============================================================
-" CUSTOM KEY MAPS
+" CUSTOM KEYBINDS
 " =============================================================
 
 " === General ===
@@ -197,8 +232,6 @@ nnoremap <expr> <M-k> 'mz:<C-u>execute "m-".'.(v:count1+1).'<CR>`z'
 vnoremap <expr> <M-j> ":m'>+".v:count1."<CR>`<my`>mzgv`yo`z"
 vnoremap <expr> <M-k> ":m'<-".(v:count1+1)."<CR>`>my`<mzgv`yo`z"
 
-" === Maintain Selections ===
-"indentation shifting
 vnoremap < <gv
 vnoremap > >gv
 "inc/decrement integer
@@ -209,35 +242,39 @@ vnoremap <C-x> <C-x>gv
 nnoremap ,z :call SyntaxDebug()<CR>
 
 " =============================================================
-" SYNTAX HIGHLIGHTING CONFIGURATION
+" HIGHLIGHTING CONFIGURATION
 " =============================================================
-
-set notermguicolors
-colorscheme default
 
 " === Defaults ===
 hi! LineNr          ctermfg=4
+hi! VertSplit       ctermfg=7    ctermbg=NONE cterm=NONE
 hi! CursorLineNr    ctermfg=7    cterm=NONE
+hi! CursorLine      ctermfg=0    ctermbg=7    cterm=NONE
 hi! Folded          ctermfg=3    ctermbg=NONE
 hi! FoldColumn      ctermfg=3    ctermbg=NONE
+hi! Yank            ctermfg=7    ctermbg=3    term=reverse  gui=reverse
+
 hi! Comment         ctermfg=4    term=bold
 hi! Normal          ctermfg=7    ctermbg=NONE
-hi! Yank            ctermfg=7    ctermbg=3    term=reverse  gui=reverse
 
 " === ANSI-16 ===
 if &t_Co >= 16
   hi! LineNr          ctermfg=8
-  hi! Comment         ctermfg=8    cterm=italic    term=bold
-  hi! Underlined      ctermfg=12   cterm=underline
-  hi! Search          ctermfg=15   ctermbg=11      term=reverse
+  hi! VertSplit       ctermfg=15   ctermbg=NONE    cterm=NONE
+  hi! Search          ctermfg=0    ctermbg=11      term=reverse
+  hi! CursorLine      ctermfg=NONE ctermbg=8       cterm=NONE
+  hi! Folded          ctermfg=11
+  hi! FoldColumn      ctermfg=11
+  hi! Visual          ctermfg=NONE ctermbg=8
+  hi! NonText         ctermfg=8
+  hi! Yank            ctermfg=0    ctermbg=11
+
   hi! Ignore          ctermfg=8
   hi! Error           ctermfg=15   ctermbg=9       term=reverse
   hi! Todo            ctermfg=0    ctermbg=11      term=standout
-  hi! NonText         ctermfg=8
-  hi! Folded          ctermfg=11
-  hi! FoldColumn      ctermfg=11
   hi! SpecialKey      ctermfg=8
-  hi! Yank            ctermfg=0    ctermbg=11
+  hi! Comment         ctermfg=8    cterm=italic    term=bold
+  hi! Underlined      ctermfg=12   cterm=underline
   hi! Constant        ctermfg=13
     hi! String          ctermfg=10
     hi! Character       ctermfg=9
@@ -272,7 +309,11 @@ endif
 
 " === Tru-Term ===
 if &t_Co >= 256
-  hi! Yank            ctermfg=15        ctermbg=166
+  hi! Visual          ctermfg=NONE      ctermbg=61
+  hi! MatchParen      ctermbg=61
+  hi! Question        ctermfg=208
+  hi! Yank            ctermfg=15        ctermbg=208
+
   "constant
   hi! Constant        ctermfg=208
     hi! Number          ctermfg=208
@@ -282,6 +323,7 @@ if &t_Co >= 256
     hi! SpecialChar     ctermfg=166
     hi! Delimiter       ctermfg=166
 endif
+
 
 " ==================
 " -> SHELL-SYNTAX <-
@@ -321,7 +363,7 @@ endif
 set clipboard=unnamedplus
 
 " === Wayland Clipboard ===
-if !exists('g:loaded_wayland_clipboard') && executable('wl-copy')
+if !exists('g:loaded_wayland_clipboard') && executable('wl-copy') && $XDG_SESSION_TYPE == 'wayland'
   let g:loaded_wayland_clipboard = 1 | let g:WLC_plus_to_w = exists('g:wayland_clipboard_plus_to_w') ? g:wayland_clipboard_plus_to_w : !has('clipboard') || empty($DISPLAY)
   if exists('g:wayland_clipboard_no_plus_to_w') | let g:WLC_plus_to_w = 0 | endif | if g:WLC_plus_to_w | nnoremap "+ "w | vnoremap "+ "w | endif
   let g:WLC_copy_command = exists('g:wayland_clipboard_copy_command') ? g:wayland_clipboard_copy_command : 'wl-copy' | let g:WLC_copy_args = exists('g:wayland_clipboard_copy_args') ? g:wayland_clipboard_copy_args : []
@@ -354,7 +396,7 @@ if !exists('g:loaded_wayland_clipboard') && executable('wl-copy')
 endif
 
 " === X11 Clipboard ===
-if !exists('g:loaded_wayland_clipboard') && !exists('g:loaded_X11_clipboard') && executable('xclip')
+if !exists('g:loaded_wayland_clipboard') && !exists('g:loaded_X11_clipboard') && executable('xclip') && $XDG_SESSION_TYPE == 'x11'
   let g:loaded_X11_clipboard = 1 | let g:XCB_plus_to_w = exists('g:X11_clipboard_plus_to_w') ? g:X11_clipboard_plus_to_w : !has('clipboard') || empty($DISPLAY)
   if exists('g:X11_clipboard_no_plus_to_w') | let g:XCB_plus_to_w = 0 | endif | if g:XCB_plus_to_w | nnoremap "+ "w | vnoremap "+ "w | endif
   let g:XCB_copy_command = exists('g:X11_clipboard_copy_command') ? g:X11_clipboard_copy_command : 'xclip' | let g:XCB_copy_args = exists('g:X11_clipboard_copy_args') ? g:X11_clipboard_copy_args : ['-selection', 'clipboard']
@@ -385,7 +427,3 @@ if !exists('g:loaded_wayland_clipboard') && !exists('g:loaded_X11_clipboard') &&
   vnoremap <expr> <silent> p g:XCB_put('p', !g:XCB_unnamedplus()) | inoremap <expr> <silent> <C-R><C-R>+ g:XCB_ctrl_r("\<C-R>\<C-R>") | inoremap <expr> <silent> <C-R><C-O>+ g:XCB_ctrl_r("\<C-R>\<C-O>")
   vnoremap <expr> <silent> P g:XCB_put('P', !g:XCB_unnamedplus()) | inoremap <expr> <silent> <C-R><C-P>+ g:XCB_ctrl_r("\<C-R>\<C-P>") | inoremap <expr> <silent> <C-R>+ g:XCB_ctrl_r("\<C-R>")
 endif
-"yeah this X11 shit is entirely untested and just about the worst thing I've done in my entire life. You gotta understand I've been torturing myself with
-"Vim's CLiPboaRd pRoVIDer bullshit all day and at this point I think it might just be a there to fucking tease you I swear to God Almighty. They seriously
-"bunddle a file explorer pluggin but not a fucking clipboard plugin? Just Fuckin shoot me. I'm not asking for full X11 and Wayland Libraries getting bundled
-"in here! Just a fucking script or two jesus.
